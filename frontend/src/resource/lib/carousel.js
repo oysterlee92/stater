@@ -76,7 +76,7 @@ Carousel.prototype.render = function() {
     this.container.classList.add(this.classes.carousel);
 
     this.viewport = this._createElement('div', { class: this.classes.viewport });
-    this.viewport.classList.toggle(this.classes.swipeEnabled, this.swipe);
+    this.viewport.classList.toggle(this.classes.swipeEnabled, this.swipe && this.slides.length > 1);
     this.track = this._createElement('div', { class: this.classes.track });
     this.track.style.transitionDuration = `${this.transitionDuration}ms`;
     this.track.style.transitionDelay = `${this.transitionDelay}ms`;
@@ -119,6 +119,7 @@ Carousel.prototype.goTo = function(index) {
 
 /** 다음 슬라이드로 이동합니다. */
 Carousel.prototype.next = function() {
+    if (this.slides.length < 2) return;
     if (this.isWrapping) return;
     if (!this.loop && this.currentIndex === this.slides.length - 1) return;
     if (this.loop && this.currentIndex === this.slides.length - 1) {
@@ -134,6 +135,7 @@ Carousel.prototype.next = function() {
 
 /** 이전 슬라이드로 이동합니다. */
 Carousel.prototype.prev = function() {
+    if (this.slides.length < 2) return;
     if (this.isWrapping) return;
     if (!this.loop && this.currentIndex === 0) return;
     if (this.loop && this.currentIndex === 0) {
@@ -242,7 +244,8 @@ Carousel.prototype._setupEvents = function() {
             if (button) this.goTo(Number(button.dataset.carouselIndex));
         });
     }
-    if (this.swipe) {
+    if (this.swipe
+        && this.slides.length > 1) {
         this._listen(this.viewport, 'click', (event) => {
             if (!this.suppressClick) return;
             // 스와이프 종료 후 합성되는 클릭이 링크 이동이나 버튼 동작으로 이어지지 않게 막습니다.
