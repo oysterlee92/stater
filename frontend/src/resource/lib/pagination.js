@@ -229,32 +229,54 @@ Pagination.prototype._appendPageItem = function(container, pageNum, label, disab
  * 비활성화된 버튼(disabled 클래스가 있는 요소)은 클릭해도 반응하지 않습니다.
  */
 Pagination.prototype._setupEvents = function() {
-    var self = this; // this 컨텍스트 저장
+    if (this._clickHandler) {
+        return;
+    }
 
-    // 이벤트 위임 구현
-    this.container.addEventListener('click', function(e) {
+    this._clickHandler = e => {
         // 클릭된 요소 또는 그 부모 중에서 페이지 아이템 찾기
         let target = e.target;
 
         // 링크를 클릭한 경우 부모 li 요소를 찾음
-        if (target.classList.contains(self.classes.link)) {
+        if (target.classList.contains(this.classes.link)) {
             target = target.parentElement;
         }
 
         // 페이지 아이템이고 비활성화되지 않은 경우에만 처리
-        if (target.classList.contains(self.classes.item) &&
-            !target.classList.contains(self.classes.disabled)) {
+        if (target.classList.contains(this.classes.item)
+            && !target.classList.contains(this.classes.disabled)) {
 
             const pageNum = parseInt(target.getAttribute('data-page'), 10);
 
-            if (pageNum && pageNum !== self.currentPage) {
-                self.goToPage(pageNum);
+            if (pageNum && pageNum !== this.currentPage) {
+                this.goToPage(pageNum);
             }
 
             // 이벤트 전파 중지
             e.preventDefault();
         }
-    });
+    };
+    this.container.addEventListener('click', this._clickHandler);
+};
+
+/**
+ * 페이지네이션 화면과 클릭 이벤트를 제거합니다.
+ * 제거된 인스턴스는 다시 사용하지 않습니다.
+ * @returns {void}
+ */
+Pagination.prototype.destroy = function() {
+    if (!this.container) {
+        return;
+    }
+
+    if (this._clickHandler) {
+        this.container.removeEventListener('click', this._clickHandler);
+    }
+    this.container.replaceChildren();
+    this.container = null;
+    this._clickHandler = null;
+    this.onPageChange = null;
+    this.scrollContainer = null;
 };
 
 /**

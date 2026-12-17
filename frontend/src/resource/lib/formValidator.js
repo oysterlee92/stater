@@ -129,9 +129,10 @@ FormValidator.prototype.isElementVisible = function(element) {
  * 폼의 모든 필드에 대해 유효성 검사를 수행합니다.
  * 실패 시 설정된 display 옵션에 따라 알림창을 띄우거나 에러 메시지를 표시합니다.
  *
- * @returns {boolean} 모든 필드가 유효하면 true, 하나라도 유효하지 않으면 false
+ * @param {HTMLElement} [target] 지정하면 해당 입력 요소만 검사합니다.
+ * @returns {boolean} 검사 대상이 모두 유효하면 true, 하나라도 유효하지 않으면 false
  */
-FormValidator.prototype.validate = function() {
+FormValidator.prototype.validate = function(target) {
     if (!(this.form instanceof HTMLFormElement)) {
         alert('form 요소가 유효하지 않습니다.');
         return false;
@@ -142,23 +143,27 @@ FormValidator.prototype.validate = function() {
     let firstErrorField = null; // 첫 번째 에러 필드 (포커스 이동용)
 
     fields.forEach(field => {
+        if (target && field !== target) {
+            return;
+        }
+
         // 화면에 보이지 않는 요소는 유효성 검사 대상에서 제외
         if (!this.isElementVisible(field)) {
             return;
         }
-    
+
         // data-validate="required maxLength:10" 형식 파싱
         const rulesToApply = field.dataset.validate.split(' ');
-        
+
         // 값 추출 (체크박스/라디오는 체크 여부, 그 외는 value)
         const value = (field.type === 'checkbox' || field.type === 'radio')
             ? this.form.querySelectorAll(`[name="${field.name}"]:checked`).length > 0 ? 'checked' : ''
             : field.value;
-            
+
         const title = field.title || field.name;
         // 에러 발생 시 포커스 이동할 대상 (지정되지 않으면 현재 필드)
         const focusTarget = field.dataset.focus || field.name;
-        
+
         // 기존 에러 클리어
         this.clearError(field);
 
@@ -166,7 +171,7 @@ FormValidator.prototype.validate = function() {
         for (const rule of rulesToApply) {
             const [ruleName, param] = rule.split(':');
             const ruleDef = this.rules[ruleName];
-            
+
             // 규칙 정의가 없거나 유효하지 않으면 스킵
             if (!ruleDef) continue;
             if (typeof ruleDef.fn !== 'function') continue;
@@ -174,7 +179,7 @@ FormValidator.prototype.validate = function() {
 
             // 검증 함수 실행
             const isValid = ruleDef.fn(value, param, field, this.form);
-            
+
             if (!isValid) {
                 // 에러 메시지 생성
                 const msg = typeof ruleDef.message === 'function'
@@ -192,12 +197,12 @@ FormValidator.prototype.validate = function() {
                         }
                     }
                 }
-                
+
                 // 2. Message 방식 처리 (인라인 에러 메시지)
                 if (this.display === 'message') {
                     const parent = field.closest('.form-group') || field.parentNode;
                     let errorEl = parent.querySelector('.error-message');
-                    
+
                     // 에러 메시지 엘리먼트가 없으면 생성
                     if (!errorEl) {
                         errorEl = document.createElement('div');
@@ -265,7 +270,7 @@ FormValidator.prototype.validateWithResult = function() {
         for (const rule of rulesToApply) {
             const [ruleName, param] = rule.split(':');
             const ruleDef = this.rules[ruleName];
-            
+
             if (!ruleDef) continue;
             if (typeof ruleDef.fn !== 'function') continue;
             if (ruleDef.message === undefined) continue;
